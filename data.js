@@ -10,7 +10,7 @@ window.PORTAL = {
     id: "root",
     label: "inani",
     kind: "root",
-    text: "A multi-modal nodal noodle portal. Ideas, artifacts and works in progress. Press any node to open it and follow whichever branches pull at you.",
+    text: "A multi-modal nodal noodle poodle. Ideas, artifacts and works in progress. Press any node to open it and follow whichever branches pull at you.",
     children: [
       {
         id: "ideas",
