@@ -39,6 +39,18 @@
   #pane .links a::before { content:"↳ "; color:var(--hue, var(--amber)); }
   #pane .links a:hover { color:var(--hue, var(--amber)); }
   #pane .more { font:11px "Space Mono", monospace; color:var(--dim); margin-top:26px; letter-spacing:.05em; }
+  #pane .sec { font:10px "Space Mono", monospace; letter-spacing:.22em; text-transform:uppercase; color:var(--hue, var(--amber));
+          opacity:.75; margin:30px 0 10px; }
+  #pane p.synth { font-size:18px; color:#cfc6b2; }
+  #pane .ev a { display:block; font:12px/1.5 "Space Mono", monospace; color:var(--ink); text-decoration:none; margin:0 0 10px; letter-spacing:.02em; }
+  #pane .ev a::before { content:"◦ "; color:var(--hue, var(--amber)); }
+  #pane .ev a:hover { color:var(--hue, var(--amber)); }
+  #pane .ev a span { display:block; color:var(--dim); font-size:11px; padding-left:1.3em; }
+  #pane .tendrils button { display:block; background:none; border:0; padding:0; margin:0 0 8px; cursor:pointer; text-align:left;
+          font:italic 19px "Cormorant Garamond", Georgia, serif; color:var(--ink); }
+  #pane .tendrils button::before { content:"〰 "; font-style:normal; color:var(--hue, var(--amber)); font-size:14px; }
+  #pane .tendrils button:hover { color:var(--hue, var(--amber)); }
+  #pane .tendrils button em { font:10px "Space Mono", monospace; font-style:normal; color:var(--dim); letter-spacing:.08em; margin-left:6px; }
   #close { position:absolute; top:20px; right:24px; background:none; border:0; color:var(--dim);
            font:22px "Space Mono", monospace; cursor:pointer; }
   #close:hover { color:var(--ink); }
@@ -55,6 +67,8 @@
 (() => {
 const HUES = { ideas:"#e8a040", questions:"#b493ff", making:"#4fd8b4", art:"#ff7d8c", elsewhere:"#d8cfb8", root:"#f3d9a4" };
 const STATUS = { seed:"seed · not yet planted", sprouting:"sprouting", growing:"growing", live:"live", resting:"resting" };
+const ATTN_KEY = "noodle-attention";
+let attn = {}; try { attn = JSON.parse(localStorage.getItem(ATTN_KEY)) || {}; } catch(e){}
 
 const cv = document.getElementById("c"), cx = cv.getContext("2d");
 let W, H, DPR;
@@ -138,7 +152,9 @@ function tube(a,b,t){
   const mx = (x1+x2)/2, my = (y1+y2)/2, dx = x2-x1, dy = y2-y1, L = Math.hypot(dx,dy)||1;
   const bend = Math.sin(t*.6 + b.seed)*.14*L;
   const qx = mx - dy/L*bend, qy = my + dx/L*bend;
-  const w1 = Math.max(1.2, a.r*cam.z*.42), w2 = Math.max(.8, b.r*cam.z*.32);
+  // flow thickens tubes: the branches you keep returning to grow fatter (Physarum's rule)
+  const fat = 1 + Math.min(1.6, Math.log1p(attn[b.d.id]||0)*.55);
+  const w1 = Math.max(1.2, a.r*cam.z*.42)*fat, w2 = Math.max(.8, b.r*cam.z*.32)*fat;
   // tapered tube: draw as many strokes of shrinking width
   const g = cx.createLinearGradient(x1,y1,x2,y2);
   g.addColorStop(0, rgba(a.hue,.55)); g.addColorStop(1, rgba(b.hue,.45));
@@ -232,16 +248,28 @@ requestAnimationFrame(frame);
 // ---------- reading pane ----------
 const pane = document.getElementById("pane"), pc = document.getElementById("pc");
 const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const ext = href => /^https?:/.test(href) ? ' target="_blank" rel="noopener"' : '';
 function show(n){
   sel = n; const d = n.d;
+  attn[d.id] = (attn[d.id]||0) + 1; try { localStorage.setItem(ATTN_KEY, JSON.stringify(attn)); } catch(e){}
   pane.style.setProperty("--hue", n.hue);
   let h = `<h2>${esc(d.label)}</h2>`;
-  h += d.status ? `<div class="status">${esc(STATUS[d.status]||d.status)}</div>` : `<div class="status">&nbsp;</div>`;
+  const st = [d.status && (STATUS[d.status]||d.status), d.by==="n" && "a tendril grown by nautilus"].filter(Boolean).join(" · ");
+  h += `<div class="status">${st ? esc(st) : "&nbsp;"}</div>`;
   if (d.text) h += `<p>${esc(d.text)}</p>`;
   if (d.quote) h += `<blockquote>${esc(d.quote)}</blockquote>`;
-  if (d.links) h += `<div class="links">${d.links.map(l=>`<a href="${esc(l.href)}"${/^https?:/.test(l.href)?' target="_blank" rel="noopener"':''}>${esc(l.label)}</a>`).join("")}</div>`;
-  if ((d.children||[]).length) h += `<div class="more">${d.children.length} branches grew out of this one</div>`;
+  if (d.links) h += `<div class="links">${d.links.map(l=>`<a href="${esc(l.href)}"${ext(l.href)}>${esc(l.label)}</a>`).join("")}</div>`;
+  if (d.synth) h += `<div class="sec">synthesis</div><p class="synth">${esc(d.synth)}</p>`;
+  if (d.evidence) h += `<div class="sec">evidence</div><div class="ev">${d.evidence.map(l=>
+      `<a href="${esc(l.href)}"${ext(l.href)}>${esc(l.label)}${l.note?`<span>${esc(l.note)}</span>`:""}</a>`).join("")}</div>`;
+  const ch = d.children||[];
+  if (ch.length) h += `<div class="sec">tendrils</div><div class="tendrils">${ch.map((c,i)=>
+      `<button data-i="${i}">${esc(c.label)}${(c.children||[]).length?`<em>+${c.children.length}</em>`:""}</button>`).join("")}</div>`;
   pc.innerHTML = h; pane.classList.add("open"); pane.scrollTop = 0;
+  pc.querySelectorAll(".tendrils button").forEach(b => b.onclick = () => {
+    expand(n); const k = n.kids[+b.dataset.i]; if (!k) return;
+    show(k); cam.tx = k.x + (innerWidth>760 ? 160/cam.z : 0); cam.ty = k.y;
+  });
 }
 document.getElementById("close").onclick = () => pane.classList.remove("open");
 addEventListener("keydown", e => { if (e.key==="Escape") pane.classList.remove("open"); });
