@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>now · inani</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#e9e2d0; --dim:#8a8170; --amber:#e8a040; --teal:#4fd8b4; }
+  html,body { margin:0; background:#000; color:var(--ink); }
+  body { font-family:"Cormorant Garamond", Georgia, serif; padding:9vh 7vw 12vh; max-width:980px; }
+  a { color:inherit; }
+  .back { font:11px "Space Mono", monospace; letter-spacing:.08em; color:var(--dim); text-decoration:none; }
+  .back:hover { color:var(--amber); }
+  h1 { font-weight:400; font-style:italic; font-size:clamp(54px, 9vw, 112px); line-height:.9; margin:28px 0 8px; color:var(--amber); }
+  .sub { font:11px "Space Mono", monospace; color:var(--dim); letter-spacing:.08em; margin-bottom:9vh; }
+  .stage { display:grid; grid-template-columns:150px 1fr; gap:0 34px; margin-bottom:56px; }
+  .stage h2 { font:11px "Space Mono", monospace; letter-spacing:.2em; text-transform:uppercase; color:var(--dim); margin:10px 0 0; font-weight:400; }
+  .stage svg { display:block; margin-top:14px; }
+  .row { padding:10px 0 18px; border-top:1px solid #1d1a15; }
+  .row:first-child { border-top:0; }
+  .row h3 { font-weight:500; font-size:28px; margin:0 0 4px; }
+  .row p { font-size:19px; line-height:1.45; margin:0; color:#cfc6b2; max-width:60ch; }
+  .row a.go { font:11px "Space Mono", monospace; color:var(--teal); text-decoration:none; letter-spacing:.05em; }
+  .row a.go:hover { text-decoration:underline; }
+  @media (max-width:640px){ .stage { grid-template-columns:1fr; } .stage svg { display:none; } }
+</style>
+</head>
+<body>
+<a class="back" href="./">← back to the mould</a>
+<h1>now</h1>
+<div class="sub" id="upd"></div>
+<main id="m"></main>
+<script src="data.js"></script>
+<script>
+const ORDER = [["live","live"],["growing","growing"],["sprouting","sprouting"],["seed","seeds"],["resting","resting"]];
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const all = []; (function walk(n){ if (n.status) all.push(n); (n.children||[]).forEach(walk); })(PORTAL.root);
+document.getElementById("upd").textContent = "the present layer of what's being made · updated " + PORTAL.updated;
+// a chamber glyph: how many of four chambers are filled
+const fill = { seed:1, sprouting:2, growing:3, live:4, resting:0 };
+function glyph(k){
+  const f = fill[k]; let s = '<svg width="74" height="74" viewBox="-37 -37 74 74">';
+  for (let i=0;i<4;i++){ const r0 = 6+i*7.5, r1 = r0+7.5;
+    s += `<circle r="${r1}" fill="none" stroke="${i<f?'#e8a040':'#2a251d'}" stroke-width="${i<f?1.6:1}" stroke-dasharray="${i<f?'':'2 3'}"/>`; }
+  return s + "</svg>";
+}
+document.getElementById("m").innerHTML = ORDER.map(([k,label]) => {
+  const items = all.filter(n => n.status===k); if (!items.length) return "";
+  return `<section class="stage"><div><h2>${label}</h2>${glyph(k)}</div><div>${items.map(n =>
+    `<div class="row"><h3>${esc(n.label)}</h3><p>${esc(n.text||"")}</p>${(n.links||[]).map(l=>`<a class="go" href="${esc(l.href)}">↳ ${esc(l.label)}</a>`).join(" ")}</div>`).join("")}</div></section>`;
+}).join("");
+</script>
+</body>
+</html>

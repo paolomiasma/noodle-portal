@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>inani · nodal noodle portal</title>
+<meta name="description" content="A multi-modal nodal noodle portal: ideas, open questions, art and works in progress.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#e9e2d0; --dim:#8a8170; --amber:#e8a040; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:#000; color:var(--ink); overflow:hidden; }
+  body { font-family:"Cormorant Garamond", Georgia, serif; }
+  canvas { display:block; position:fixed; inset:0; cursor:grab; touch-action:none; }
+  canvas.dragging { cursor:grabbing; }
+  canvas.hover { cursor:pointer; }
+
+  #hint { position:fixed; left:22px; bottom:18px; font:11px/1.6 "Space Mono", monospace;
+          color:var(--dim); letter-spacing:.06em; pointer-events:none; transition:opacity 2s; }
+  #corner { position:fixed; right:22px; bottom:18px; font:11px "Space Mono", monospace; letter-spacing:.06em; }
+  #corner a { color:var(--dim); text-decoration:none; margin-left:18px; }
+  #corner a:hover { color:var(--amber); }
+
+  #pane { position:fixed; top:0; right:0; height:100%; width:min(430px, 92vw);
+          padding:64px 38px 48px 34px; overflow-y:auto;
+          background:linear-gradient(90deg, rgba(0,0,0,0) 0, rgba(0,0,0,.82) 40px, rgba(0,0,0,.92));
+          transform:translateX(105%); transition:transform .55s cubic-bezier(.2,.9,.2,1); }
+  #pane.open { transform:none; }
+  #pane::before { content:""; position:absolute; left:28px; top:10%; bottom:10%; width:1px;
+          background:linear-gradient(transparent, var(--hue, var(--amber)), transparent); opacity:.7; }
+  #pane h2 { font-weight:400; font-style:italic; font-size:38px; line-height:1.05; margin:0 0 6px; color:var(--hue, var(--amber)); }
+  #pane .status { font:10px "Space Mono", monospace; letter-spacing:.18em; text-transform:uppercase; color:var(--dim); margin-bottom:22px; }
+  #pane p { font-size:20px; line-height:1.5; margin:0 0 18px; }
+  #pane blockquote { margin:24px 0; padding:0; font-style:italic; font-size:23px; line-height:1.35; color:var(--hue, var(--amber)); }
+  #pane blockquote::before { content:"“"; } #pane blockquote::after { content:"”"; }
+  #pane .links a { display:block; font:12px/2.2 "Space Mono", monospace; color:var(--ink); text-decoration:none; letter-spacing:.04em; }
+  #pane .links a::before { content:"↳ "; color:var(--hue, var(--amber)); }
+  #pane .links a:hover { color:var(--hue, var(--amber)); }
+  #pane .more { font:11px "Space Mono", monospace; color:var(--dim); margin-top:26px; letter-spacing:.05em; }
+  #close { position:absolute; top:20px; right:24px; background:none; border:0; color:var(--dim);
+           font:22px "Space Mono", monospace; cursor:pointer; }
+  #close:hover { color:var(--ink); }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hint">press a node · follow what pulls · drag to drift · scroll to zoom</div>
+<div id="corner"><a href="now.html">now</a><a href="https://x.com/PaoloMiasma">@PaoloMiasma</a></div>
+<aside id="pane" aria-live="polite"><button id="close" aria-label="close">×</button><div id="pc"></div></aside>
+
+<script src="data.js"></script>
+<script>
+(() => {
+const HUES = { ideas:"#e8a040", questions:"#b493ff", making:"#4fd8b4", art:"#ff7d8c", elsewhere:"#d8cfb8", root:"#f3d9a4" };
+const STATUS = { seed:"seed · not yet planted", sprouting:"sprouting", growing:"growing", live:"live", resting:"resting" };
+
+const cv = document.getElementById("c"), cx = cv.getContext("2d");
+let W, H, DPR;
+function resize(){ DPR = Math.min(2, window.devicePixelRatio||1); W = innerWidth; H = innerHeight;
+  cv.width = W*DPR; cv.height = H*DPR; cv.style.width = W+"px"; cv.style.height = H+"px"; }
+addEventListener("resize", resize); resize();
+
+// ---------- tree -> live nodes ----------
+const nodes = [];           // visible nodes
+let seq = 0;
+function hueOf(d, lobe){ return HUES[lobe] || HUES.root; }
+function spawn(d, parent, lobe, angle){
+  const depth = parent ? parent.depth+1 : 0;
+  const n = { d, parent, lobe, depth, open:false, kids:[],
+    x: parent ? parent.x : 0, y: parent ? parent.y : 0, vx:0, vy:0,
+    r: depth===0 ? 34 : depth===1 ? 19 : depth===2 ? 13 : 10,
+    seed: Math.random()*1000, born: performance.now(), id: seq++, hue: hueOf(d, lobe) };
+  if (parent){ const s = 7 + Math.random()*3; n.vx = Math.cos(angle)*s; n.vy = Math.sin(angle)*s; }
+  nodes.push(n); return n;
+}
+function expand(n){
+  const ch = n.d.children || []; if (!ch.length || n.open) return;
+  n.open = true;
+  const away = n.parent ? Math.atan2(n.y-n.parent.y, n.x-n.parent.x) : -Math.PI/2;
+  const spread = n.parent ? Math.min(Math.PI*1.3, .55*ch.length+.4) : Math.PI*2;
+  ch.forEach((c,i) => {
+    const a = n.parent ? away - spread/2 + spread*(ch.length===1 ? .5 : i/(ch.length-1)) : away + i*(Math.PI*2/ch.length);
+    n.kids.push(spawn(c, n, n.depth===0 ? c.id : n.lobe, a));
+  });
+}
+function collapse(n){
+  n.kids.forEach(k => { collapse(k); const i = nodes.indexOf(k); if (i>=0) nodes.splice(i,1); });
+  n.kids = []; n.open = false;
+}
+const root = spawn(PORTAL.root, null, "root", 0);
+
+// ---------- camera ----------
+const cam = { x:0, y:0, z:1, tx:0, ty:0, tz:1 };
+function fitZoom(){ return Math.min(1.15, Math.max(.55, Math.min(W,H)/760)); }
+cam.z = cam.tz = fitZoom();
+const toScreen = (x,y) => [ (x-cam.x)*cam.z + W/2, (y-cam.y)*cam.z + H/2 ];
+const toWorld  = (sx,sy) => [ (sx-W/2)/cam.z + cam.x, (sy-H/2)/cam.z + cam.y ];
+
+// ---------- physics ----------
+function step(){
+  for (const n of nodes){
+    if (!n.parent) { n.vx += -n.x*.02; n.vy += -n.y*.02; }
+    else {
+      const rest = n.depth===1 ? 190 : n.depth===2 ? 140 : 105;
+      const dx = n.x-n.parent.x, dy = n.y-n.parent.y, d = Math.hypot(dx,dy)||1;
+      const f = (d-rest)*.012; n.vx -= dx/d*f; n.vy -= dy/d*f;
+      n.parent.vx += dx/d*f*.25; n.parent.vy += dy/d*f*.25;
+    }
+  }
+  for (let i=0;i<nodes.length;i++) for (let j=i+1;j<nodes.length;j++){
+    const a = nodes[i], b = nodes[j];
+    let dx = b.x-a.x, dy = b.y-a.y, d2 = dx*dx+dy*dy+.01;
+    if (d2 > 260000) continue;
+    const d = Math.sqrt(d2), f = 1400/d2;
+    dx/=d; dy/=d; a.vx -= dx*f; a.vy -= dy*f; b.vx += dx*f; b.vy += dy*f;
+  }
+  for (const n of nodes){ n.vx *= .86; n.vy *= .86; n.x += n.vx; n.y += n.vy; }
+}
+
+// ---------- drawing ----------
+function wobblePath(x,y,r,seed,t,amt){
+  cx.beginPath();
+  const K = 28;
+  for (let i=0;i<=K;i++){
+    const a = i/K*Math.PI*2;
+    const w = 1 + amt*(Math.sin(a*3+t*1.3+seed)*.5 + Math.sin(a*5-t*.9+seed*2)*.3 + Math.sin(a*2+t*.5)*.2);
+    const px = x+Math.cos(a)*r*w, py = y+Math.sin(a)*r*w;
+    i ? cx.lineTo(px,py) : cx.moveTo(px,py);
+  }
+  cx.closePath();
+}
+function rgba(hex,a){ const n = parseInt(hex.slice(1),16); return `rgba(${n>>16},${n>>8&255},${n&255},${a})`; }
+
+function tube(a,b,t){
+  const [x1,y1] = toScreen(a.x,a.y), [x2,y2] = toScreen(b.x,b.y);
+  const mx = (x1+x2)/2, my = (y1+y2)/2, dx = x2-x1, dy = y2-y1, L = Math.hypot(dx,dy)||1;
+  const bend = Math.sin(t*.6 + b.seed)*.14*L;
+  const qx = mx - dy/L*bend, qy = my + dx/L*bend;
+  const w1 = Math.max(1.2, a.r*cam.z*.42), w2 = Math.max(.8, b.r*cam.z*.32);
+  // tapered tube: draw as many strokes of shrinking width
+  const g = cx.createLinearGradient(x1,y1,x2,y2);
+  g.addColorStop(0, rgba(a.hue,.55)); g.addColorStop(1, rgba(b.hue,.45));
+  cx.strokeStyle = g; cx.lineCap = "round";
+  // tapered, pulsing membrane as one filled outline (no overlapping strokes)
+  const S = 24, L1 = [], L2 = [];
+  for (let i=0;i<=S;i++){
+    const u = i/S, iu = 1-u;
+    const x = iu*iu*x1 + 2*iu*u*qx + u*u*x2, y = iu*iu*y1 + 2*iu*u*qy + u*u*y2;
+    const tx = 2*iu*(qx-x1) + 2*u*(x2-qx), ty = 2*iu*(qy-y1) + 2*u*(y2-qy), tl = Math.hypot(tx,ty)||1;
+    const hw = (w1 + (w2-w1)*u + Math.sin(u*9 - t*2 + b.seed)*.5)/2;
+    L1.push([x - ty/tl*hw, y + tx/tl*hw]); L2.push([x + ty/tl*hw, y - tx/tl*hw]);
+  }
+  cx.fillStyle = g; cx.beginPath();
+  L1.forEach(([x,y],i) => i ? cx.lineTo(x,y) : cx.moveTo(x,y));
+  for (let i=L2.length-1;i>=0;i--) cx.lineTo(L2[i][0], L2[i][1]);
+  cx.closePath(); cx.fill();
+  // flow: plasma pulses travelling outward
+  for (let k=0;k<3;k++){
+    const u = ((t*.22 + k/3 + b.seed) % 1), iu = 1-u;
+    const x = iu*iu*x1 + 2*iu*u*qx + u*u*x2, y = iu*iu*y1 + 2*iu*u*qy + u*u*y2;
+    cx.fillStyle = rgba(b.hue, .7*Math.sin(u*Math.PI));
+    cx.beginPath(); cx.arc(x,y, 1.1+ w1*.35, 0, 7); cx.fill();
+  }
+}
+
+function blob(n,t,now){
+  const [x,y] = toScreen(n.x,n.y);
+  const age = Math.min(1,(now-n.born)/650);
+  const pop = age<1 ? 1 + Math.sin(age*Math.PI)*.35 : 1;      // the splop
+  const breathe = 1 + Math.sin(t*1.1 + n.seed)*.04;
+  const r = n.r*cam.z*pop*breathe*(.25+.75*Math.min(1,age*1.6));
+  const hov = n===hover;
+  // halo
+  const hg = cx.createRadialGradient(x,y,r*.4,x,y,r*(hov?4:3));
+  hg.addColorStop(0, rgba(n.hue, hov?.32:.18)); hg.addColorStop(1, rgba(n.hue,0));
+  cx.fillStyle = hg; cx.beginPath(); cx.arc(x,y,r*(hov?4:3),0,7); cx.fill();
+  // glassy membrane
+  const g = cx.createRadialGradient(x-r*.35,y-r*.4,r*.1,x,y,r*1.15);
+  g.addColorStop(0, rgba("#ffffff", .55));
+  g.addColorStop(.25, rgba(n.hue,.55));
+  g.addColorStop(.8, rgba(n.hue,.12));
+  g.addColorStop(1, rgba(n.hue,.35));
+  wobblePath(x,y,r,n.seed,t, .09 + (hov?.05:0));
+  cx.fillStyle = g; cx.fill();
+  cx.lineWidth = 1; cx.strokeStyle = rgba(n.hue,.8); cx.stroke();
+  // nucleus: unopened nodes with children carry a dense core
+  if ((n.d.children||[]).length && !n.open){
+    cx.fillStyle = rgba(n.hue,.9);
+    wobblePath(x+Math.sin(t+n.seed)*r*.12, y+Math.cos(t*.8+n.seed)*r*.12, r*.32, n.seed+5, t*1.6, .2); cx.fill();
+  }
+  // label
+  const fs = n.depth===0 ? 30 : n.depth===1 ? 21 : 17;
+  const size = Math.max(11, fs*Math.min(1.15,cam.z));
+  cx.font = `${n.depth<2?"italic ":""}${size}px "Cormorant Garamond", Georgia, serif`;
+  cx.fillStyle = rgba(n.depth===0 ? "#f6ead0" : n.hue, (hov?1:.88)*Math.min(1,age*1.4));
+  if (n.depth===0){ cx.textAlign = "center"; cx.fillText(n.d.label, x, y + r + size*1.25); }
+  else {
+    const dir = n.parent && n.x < n.parent.x - 4 ? -1 : 1;
+    cx.textAlign = dir>0 ? "left" : "right";
+    cx.fillText(n.d.label, x + dir*(r+8), y + size*.32);
+  }
+}
+
+// ambient spores
+const spores = Array.from({length:90}, () => ({ x:Math.random(), y:Math.random(), z:.2+Math.random()*.8, s:Math.random()*10 }));
+function drawSpores(t){
+  for (const p of spores){
+    const sx = ((p.x*W*1.4 - cam.x*cam.z*p.z*.15 + Math.sin(t*.1+p.s)*20) % W + W) % W;
+    const sy = ((p.y*H*1.4 - cam.y*cam.z*p.z*.15 - t*4*p.z) % H + H) % H;
+    cx.fillStyle = `rgba(232,200,150,${.08+.12*p.z})`;
+    cx.fillRect(sx, sy, p.z*1.6, p.z*1.6);
+  }
+}
+
+let hover = null, sel = null;
+function frame(now){
+  const t = now/1000;
+  step();
+  cam.x += (cam.tx-cam.x)*.06; cam.y += (cam.ty-cam.y)*.06; cam.z += (cam.tz-cam.z)*.08;
+  cx.setTransform(DPR,0,0,DPR,0,0);
+  cx.fillStyle = "#000"; cx.fillRect(0,0,W,H);
+  drawSpores(t);
+  for (const n of nodes) if (n.parent) tube(n.parent, n, t);
+  const order = nodes.slice().sort((a,b)=>b.depth-a.depth);
+  for (const n of order) blob(n,t,now);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// ---------- reading pane ----------
+const pane = document.getElementById("pane"), pc = document.getElementById("pc");
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function show(n){
+  sel = n; const d = n.d;
+  pane.style.setProperty("--hue", n.hue);
+  let h = `<h2>${esc(d.label)}</h2>`;
+  h += d.status ? `<div class="status">${esc(STATUS[d.status]||d.status)}</div>` : `<div class="status">&nbsp;</div>`;
+  if (d.text) h += `<p>${esc(d.text)}</p>`;
+  if (d.quote) h += `<blockquote>${esc(d.quote)}</blockquote>`;
+  if (d.links) h += `<div class="links">${d.links.map(l=>`<a href="${esc(l.href)}"${/^https?:/.test(l.href)?' target="_blank" rel="noopener"':''}>${esc(l.label)}</a>`).join("")}</div>`;
+  if ((d.children||[]).length) h += `<div class="more">${d.children.length} branches grew out of this one</div>`;
+  pc.innerHTML = h; pane.classList.add("open"); pane.scrollTop = 0;
+}
+document.getElementById("close").onclick = () => pane.classList.remove("open");
+addEventListener("keydown", e => { if (e.key==="Escape") pane.classList.remove("open"); });
+
+// ---------- input ----------
+function pick(sx,sy){
+  const [wx,wy] = toWorld(sx,sy); let best=null, bd=1e9;
+  for (const n of nodes){ const d = Math.hypot(n.x-wx,n.y-wy); const hit = n.r*1.5 + 10/cam.z;
+    if (d<hit && d<bd){ bd=d; best=n; } }
+  return best;
+}
+let down=null, moved=false, pointers=new Map(), pinch0=null;
+cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  down = {x:e.clientX,y:e.clientY,cx:cam.tx,cy:cam.ty}; moved=false;
+  if (pointers.size===2){ const [a,b]=[...pointers.values()]; pinch0={d:Math.hypot(a.x-b.x,a.y-b.y), z:cam.tz}; } });
+cv.addEventListener("pointermove", e => {
+  if (pointers.has(e.pointerId)) pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if (pinch0 && pointers.size===2){ const [a,b]=[...pointers.values()];
+    cam.tz = Math.max(.3, Math.min(2.5, pinch0.z*Math.hypot(a.x-b.x,a.y-b.y)/pinch0.d)); moved=true; return; }
+  if (down){ const dx=e.clientX-down.x, dy=e.clientY-down.y;
+    if (Math.hypot(dx,dy)>5){ moved=true; cv.classList.add("dragging"); }
+    if (moved){ cam.tx = down.cx - dx/cam.z; cam.ty = down.cy - dy/cam.z; cam.x=cam.tx; cam.y=cam.ty; } }
+  else { hover = pick(e.clientX,e.clientY); cv.classList.toggle("hover", !!hover); }
+});
+cv.addEventListener("pointerup", e => { pointers.delete(e.pointerId); if (pointers.size<2) pinch0=null;
+  cv.classList.remove("dragging");
+  if (down && !moved){
+    const n = pick(e.clientX,e.clientY);
+    if (n){
+      document.getElementById("hint").style.opacity = 0;
+      if ((n.d.children||[]).length){ if (n.open && sel===n) collapse(n); else expand(n); }
+      show(n);
+      cam.tx = n.x + (innerWidth>760 && pane.classList.contains("open") ? 160/cam.z : 0); cam.ty = n.y;
+    } else pane.classList.remove("open");
+  }
+  down=null; });
+cv.addEventListener("wheel", e => { e.preventDefault();
+  cam.tz = Math.max(.3, Math.min(2.5, cam.tz*Math.exp(-e.deltaY*.0012))); }, {passive:false});
+
+// open the root on arrival, gently
+setTimeout(() => expand(root), 500);
+})();
+</script>
+</body>
+</html>
