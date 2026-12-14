@@ -248,6 +248,31 @@ function drawSpores(t){
   }
 }
 
+// ---------- a poodle drawn in noodles (Chipper's node) ----------
+const PS = .6, PC = [500,330];   // drawing scale, chest = the node itself
+const PTUBES = [ [22,500,330,440,350,380,340,330,330,280,320], [16,560,210,540,270,500,330], [10,280,320,240,270,225,212],
+  [11,490,370,485,440,480,500], [11,520,365,530,440,532,505], [11,270,360,262,430,260,500], [11,300,360,310,430,312,505],
+  [12,590,215,610,220,628,226], [10,560,180,560,165,560,152] ];
+const PPOMS = [ [500,330,56],[560,148,30],[560,212,38],[533,258,26],[630,226,15],[280,318,50],[480,505,25],[533,510,25],[259,505,25],[313,510,25] ];
+function drawPoodle(n, t){
+  const age = Math.min(1, (performance.now()-n.born)/900);
+  const P = (x,y) => toScreen(n.x + (x-PC[0])*PS, n.y + (y-PC[1])*PS + Math.sin(t*1.3 + x*.01)*1.5);
+  cx.lineCap = "round"; cx.strokeStyle = rgba(n.hue, .55*age);
+  for (const tb of PTUBES){
+    cx.lineWidth = tb[0]*PS*cam.z; cx.beginPath();
+    let [x,y] = P(tb[1],tb[2]); cx.moveTo(x,y);
+    for (let i=3; i<tb.length; i+=4){ const [qx,qy] = P(tb[i],tb[i+1]), [ex,ey] = P(tb[i+2],tb[i+3]); cx.quadraticCurveTo(qx,qy,ex,ey); }
+    cx.stroke();
+  }
+  for (const [px,py,pr] of PPOMS){
+    const [x,y] = P(px,py), r = pr*PS*cam.z;
+    const g = cx.createRadialGradient(x-r*.25, y-r*.3, r*.1, x, y, r);
+    g.addColorStop(0, rgba("#ffd6ea", .95*age)); g.addColorStop(.6, rgba(n.hue, .85*age)); g.addColorStop(1, rgba("#5e1238", .8*age));
+    cx.fillStyle = g; cx.beginPath(); cx.arc(x,y,r,0,7); cx.fill();
+  }
+  const [ex,ey] = P(574,204); cx.fillStyle = rgba("#2a0716", age); cx.beginPath(); cx.arc(ex,ey,3*cam.z,0,7); cx.fill();
+}
+
 let hover = null, sel = null;
 function frame(now){
   const t = now/1000;
@@ -256,7 +281,8 @@ function frame(now){
   cx.setTransform(DPR,0,0,DPR,0,0);
   cx.fillStyle = "#000"; cx.fillRect(0,0,W,H);
   drawSpores(t);
-  for (const n of nodes) if (n.parent) tube(n.parent, n, t);
+  for (const n of nodes) if (n.parent && !n.parent.d.poodle) tube(n.parent, n, t);
+  for (const n of nodes) if (n.d.poodle && n.open) drawPoodle(n, t);
   const order = nodes.slice().sort((a,b)=>b.depth-a.depth);
   for (const n of order) blob(n,t,now);
   requestAnimationFrame(frame);
