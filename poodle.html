@@ -1,0 +1,54 @@
+<!doctype html><meta charset="utf-8">
+<style>html,body{margin:0;background:#050403}svg{display:block}</style>
+<svg width="800" height="620" viewBox="0 0 800 620" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <radialGradient id="pom" cx="40%" cy="35%"><stop offset="0" stop-color="#ffe3a3"/><stop offset=".55" stop-color="#e0a24a"/><stop offset="1" stop-color="#7a4a17"/></radialGradient>
+  <radialGradient id="pink" cx="40%" cy="35%"><stop offset="0" stop-color="#ffc0dc"/><stop offset=".6" stop-color="#e0478f"/><stop offset="1" stop-color="#6e1340"/></radialGradient>
+</defs>
+<rect width="800" height="620" fill="#050403"/>
+<g fill="#fff" opacity=".35">
+  <circle cx="80" cy="60" r="1"/><circle cx="700" cy="90" r="1.2"/><circle cx="150" cy="420" r=".8"/><circle cx="740" cy="400" r="1"/><circle cx="400" cy="40" r=".9"/><circle cx="640" cy="560" r=".8"/><circle cx="60" cy="300" r="1"/>
+</g>
+<!-- noodle tubes -->
+<g fill="none" stroke="#e0a24a" stroke-linecap="round" opacity=".6" filter="url(#glow)">
+  <path d="M500 330 Q440 350 380 340 Q330 330 280 320" stroke-width="22"/>
+  <path d="M560 210 Q540 270 500 330" stroke-width="16"/>
+  <path d="M280 320 Q240 270 225 212" stroke-width="10"/>
+  <path d="M490 370 Q485 440 480 500" stroke-width="11"/>
+  <path d="M520 365 Q530 440 532 505" stroke-width="11"/>
+  <path d="M270 360 Q262 430 260 500" stroke-width="11"/>
+  <path d="M300 360 Q310 430 312 505" stroke-width="11"/>
+  <path d="M590 215 Q610 220 628 226" stroke-width="12"/>
+  <path d="M560 180 Q560 165 560 152" stroke-width="10"/>
+</g>
+<!-- little sparks travelling along the noodles -->
+<g fill="#ffe3a3" filter="url(#glow)">
+  <circle cx="440" cy="347" r="4"/><circle cx="330" cy="331" r="3.5"/><circle cx="530" cy="270" r="3.5"/><circle cx="246" cy="262" r="3"/><circle cx="486" cy="440" r="3"/><circle cx="264" cy="430" r="3"/>
+</g>
+<!-- pompoms = nodes -->
+<g filter="url(#glow)" stroke="#ffe9bd" stroke-opacity=".5" stroke-width="1.2">
+  <circle cx="560" cy="148" r="30" fill="url(#pom)"/>
+  <circle cx="560" cy="212" r="38" fill="url(#pom)"/>
+  <circle cx="533" cy="258" r="26" fill="url(#pom)"/>
+  <circle cx="630" cy="226" r="15" fill="url(#pom)"/>
+  <circle cx="500" cy="330" r="56" fill="url(#pom)"/>
+  <circle cx="280" cy="318" r="50" fill="url(#pom)"/>
+  <circle cx="222" cy="206" r="27" fill="url(#pink)"/>
+  <circle cx="480" cy="505" r="25" fill="url(#pom)"/>
+  <circle cx="533" cy="510" r="25" fill="url(#pom)"/>
+  <circle cx="259" cy="505" r="25" fill="url(#pom)"/>
+  <circle cx="313" cy="510" r="25" fill="url(#pom)"/>
+</g>
+<circle cx="574" cy="204" r="4" fill="#1a0f05"/>
+<!-- labels, portal-style -->
+<g font-family="Cormorant Garamond, Georgia, serif" font-style="italic" fill="#e8c98a">
+  <text x="622" y="146" font-size="20">top-knot of ideas</text>
+  <text x="590" y="340" font-size="20">chest of wonder</text>
+  <text x="72" y="196" font-size="20" fill="#f08fbd">raerae.org →</text>
+  <text x="150" y="330" font-size="20">hindsight</text>
+  <text x="656" y="232" font-size="17">boop</text>
+</g>
+<text x="400" y="584" text-anchor="middle" font-family="Cormorant Garamond, Georgia, serif" font-style="italic" font-size="34" fill="#f3dcab">a multi-modal nodal noodle poodle</text>
+<text x="400" y="608" text-anchor="middle" font-family="Space Mono, Consolas, monospace" font-size="11" letter-spacing="3" fill="#8a7d66">FOR CHIPPER · WHO SAW IT FIRST</text>
+</svg>

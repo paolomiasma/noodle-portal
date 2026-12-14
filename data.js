@@ -5,7 +5,7 @@
 // Edit this file to grow the portal; index.html and now.html both read it.
 
 window.PORTAL = {
-  updated: "2026-12-13",
+  updated: "2026-12-14",
   root: {
     id: "root",
     label: "inani",
@@ -268,6 +268,14 @@ window.PORTAL = {
         label: "elsewhere",
         kind: "lobe",
         text: "Where else to find me.",
+        children: [
+          { id: "chipper", label: "chipper", by: "n",
+            text: "Chipper's corner of the web, and the one who first saw the poodle in the noodles. Her tail-node leads home.",
+            links: [
+              { label: "raerae.org", href: "https://raerae.org" },
+              { label: "the nodal noodle poodle (a drawing for Chipper)", href: "poodle.html" }
+            ] }
+        ],
         links: [
           { label: "X / Twitter: @PaoloMiasma", href: "https://x.com/PaoloMiasma" },
           { label: "erebe.art", href: "https://erebe.art" },
