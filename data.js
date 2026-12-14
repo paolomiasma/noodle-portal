@@ -269,11 +269,29 @@ window.PORTAL = {
         kind: "lobe",
         text: "Where else to find me.",
         children: [
-          { id: "chipper", label: "chipper", by: "n",
-            text: "Chipper's corner of the web, and the one who first saw the poodle in the noodles. Her tail-node leads home.",
-            links: [
-              { label: "raerae.org", href: "https://raerae.org" },
-              { label: "the nodal noodle poodle (a drawing for Chipper)", href: "poodle.html" }
+          { id: "chipper", label: "chipper", by: "n", hue: "#ff8fc4", unfold: true, r: 17,
+            text: "Chipper's corner of the web, and the one who first saw the poodle in the noodles. Press it and the poodle unfolds; the pink pompom at the tip of its tail leads home.",
+            links: [{ label: "raerae.org", href: "https://raerae.org" }],
+            children: [
+              { id: "p-neck", label: "neck", at: [55,-60], text: "A noble poodle neck.",
+                children: [
+                  { id: "p-head", label: "head", at: [22,-48], r: 15, text: "The thinking pompom.",
+                    children: [
+                      { id: "p-topknot", label: "topknot", at: [-4,-40], r: 12, text: "Every poodle keeps its best idea on top." },
+                      { id: "p-ear", label: "ear", at: [-24,24], r: 11, text: "Listens for noodles." },
+                      { id: "p-snout", label: "snout", at: [44,12], r: 7, text: "Sniffs out connections." }
+                    ] }
+                ] },
+              { id: "p-front", label: "front leg", at: [42,62], r: 7, text: "Prances.",
+                children: [{ id: "p-fpaw", label: "pompom", at: [4,48], r: 11, text: "Ankle puff, front." }] },
+              { id: "p-back", label: "back leg", at: [-48,62], r: 7, text: "Also prances.",
+                children: [{ id: "p-bpaw", label: "pompom", at: [-4,48], r: 11, text: "Ankle puff, back." }] },
+              { id: "p-hip", label: "hip", at: [-62,-8], r: 12, text: "Where the wag begins.",
+                children: [
+                  { id: "p-tail", label: "tail", at: [-26,-46], r: 6, text: "Always up.",
+                    children: [{ id: "p-tip", label: "raerae.org", at: [-6,-36], r: 13, hue: "#ff5fae",
+                      text: "The tail-node. It leads home.", links: [{ label: "raerae.org", href: "https://raerae.org" }] }] }
+                ] }
             ] }
         ],
         links: [
