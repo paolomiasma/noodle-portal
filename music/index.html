@@ -18,11 +18,14 @@ button{width:100%;min-height:46px;display:flex;gap:12px;align-items:baseline;tex
 button i{color:var(--h);width:2em;flex:none}button span{flex:1}button small{color:#8f8672;font-size:16px}
 button:hover,button.on{color:var(--h)}
 #p{position:fixed;left:0;right:0;bottom:0;background:#0b0b0b;border-top:1px solid #333;padding:10px max(3vw,10px) calc(env(safe-area-inset-bottom,0px) + 10px)}
-#p div{max-width:760px;margin:auto}iframe{display:block;width:100%;height:180px;border:0}
+#p>div{max-width:760px;margin:auto}iframe{display:block;width:100%;height:180px;border:0}
+button.pa{width:auto;min-height:40px;margin-top:12px;padding:6px 18px;border:1px solid var(--h);border-radius:999px;color:var(--h);align-items:center}button.pa:hover{background:var(--h);color:#000}
+#c{display:flex;gap:8px;align-items:center;margin-bottom:8px;font-size:17px;color:#b3a992}#c span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#c button{width:auto;min-height:40px;padding:4px 14px;border:1px solid #444;border-radius:8px;justify-content:center}
 </style></head><body><main>
 <h1>Zonkyloops</h1>
-<p>Songs for People Who Hate Music. Two albums. Pick a song, then press play in the player at the bottom.</p>
-<div class="g"><section class="a"><h2>(Anode)</h2><p>The shorter takes.</p><ul>
+<p>Songs for People Who Hate Music. Two albums. Press <b>Play all</b> to hear an album straight through, or tap any song to start there and keep going.</p>
+<div class="g"><section class="a"><h2>(Anode)</h2><p>The shorter takes.</p><button class="pa">▶ Play all</button><ul>
 <li><button data-id="e51f8efc-f795-43b5-b408-0ebd15d36170"><i>1</i><span>Cell Division Is a Custody Battle</span><small>1:29</small></button></li>
 <li><button data-id="027b0e25-c233-46bf-8f17-1c95934ea73d"><i>2</i><span>Germ Kindergarten</span><small>1:35</small></button></li>
 <li><button data-id="d459e913-c503-49d8-a2eb-041c9ad95812"><i>2½</i><span>Gristle Aerobics with Deborah</span><small>3:15</small></button></li>
@@ -42,7 +45,7 @@ button:hover,button.on{color:var(--h)}
 <li><button data-id="9a26c765-b758-4603-a4c0-13165345b799"><i>14</i><span>Pluto Has a Kazoo</span><small>1:59</small></button></li>
 <li><button data-id="5db35349-f67f-44df-bf13-5f30e4327aa4"><i>15</i><span>Ten (Galaxy Remix)</span><small>3:29</small></button></li>
 <li><button data-id="f838974f-8221-4ae0-ba49-9cf4ea57e047"><i>16</i><span>Cosmiclasmic Clashurescent Chaoticlysm</span><small>3:43</small></button></li>
-</ul></section><section class="c"><h2>(Cathode)</h2><p>The longer takes.</p><ul>
+</ul></section><section class="c"><h2>(Cathode)</h2><p>The longer takes.</p><button class="pa">▶ Play all</button><ul>
 <li><button data-id="75f25344-e6df-41dc-a431-70d60c876f7f"><i>1</i><span>Cell Division Is a Custody Battle</span><small>1:54</small></button></li>
 <li><button data-id="9c6bd1c5-f418-4edf-a44f-be8301222540"><i>2</i><span>Germ Kindergarten</span><small>1:55</small></button></li>
 <li><button data-id="051464bc-86f9-452f-8a49-54b27d2ad7bd"><i>2½</i><span>Gristle Aerobics with Deborah</span><small>3:31</small></button></li>
@@ -63,9 +66,29 @@ button:hover,button.on{color:var(--h)}
 <li><button data-id="63875119-207e-46be-818d-f40cb1cc0b4e"><i>15</i><span>Ten (Galaxy Remix)</span><small>3:30</small></button></li>
 <li><button data-id="35aa4e5d-add5-4609-a32e-1b8ef5d0e4a2"><i>16</i><span>Cosmiclasmic Clashurescent Chaoticlysm</span><small>4:15</small></button></li>
 </ul></section></div></main>
-<aside id="p" hidden><div><iframe title="Song player" allow="autoplay; encrypted-media"></iframe></div></aside>
+<aside id="p" hidden><div><div id="c"><span id="now"></span><button id="pv" aria-label="Previous song">⏮</button><button id="nx" aria-label="Next song">⏭</button><button id="st" aria-label="Stop">■</button></div><iframe title="Song player" allow="autoplay; encrypted-media"></iframe></div></aside>
 <script>
-const p=document.getElementById("p"),f=p.querySelector("iframe");
-document.querySelectorAll("button").forEach(b=>b.onclick=()=>{document.querySelector(".on")?.classList.remove("on");b.classList.add("on");f.src="https://suno.com/embed/"+b.dataset.id;p.hidden=false});
-if(location.hash==="#first")document.querySelector("button").click();
+/* Play-all: Suno's embed can't report when a song ends, so we move on after each song's length (+3 s).
+   If you pause inside the player, press ⏭ when you're ready for the next one. */
+const p=document.getElementById("p"),f=p.querySelector("iframe"),now=document.getElementById("now");
+let list=[],i=0,timer;
+const secs=b=>{const[m,s]=b.querySelector("small").textContent.split(":");return +m*60+ +s};
+function play(k){
+  clearTimeout(timer);if(k<0||k>=list.length){stop();return}
+  i=k;const b=list[i];
+  document.querySelector(".on")?.classList.remove("on");b.classList.add("on");
+  now.textContent=b.closest("section").querySelector("h2").textContent+" · "+b.querySelector("i").textContent+". "+b.querySelector("span").textContent;
+  f.src="https://suno.com/embed/"+b.dataset.id+"?autoplay=true";p.hidden=false;
+  timer=setTimeout(()=>play(i+1),(secs(b)+3)*1000);
+}
+function stop(){clearTimeout(timer);f.src="about:blank";p.hidden=true;document.querySelector(".on")?.classList.remove("on")}
+document.querySelectorAll("section").forEach(sec=>{
+  const songs=[...sec.querySelectorAll("button[data-id]")];
+  sec.querySelector(".pa").onclick=()=>{list=songs;play(0)};
+  songs.forEach((b,k)=>b.onclick=()=>{list=songs;play(k)});
+});
+document.getElementById("nx").onclick=()=>play(i+1);
+document.getElementById("pv").onclick=()=>play(Math.max(0,i-1));
+document.getElementById("st").onclick=stop;
+if(location.hash==="#first")document.querySelector("button[data-id]").click();
 </script></body></html>
